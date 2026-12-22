@@ -1,6 +1,8 @@
 from amaranth.hdl._ast import *
 from amaranth.hdl import _ast
 from types import SimpleNamespace
+import dis
+import unittest
 
 from .utils import *
 
@@ -10,6 +12,16 @@ class TracerTestCase(FHDLTestCase):
         self.assertEqual(s1.name, "s1")
         s2 = Signal()
         self.assertEqual(s2.name, "s2")
+
+    @unittest.skipUnless("STORE_FAST_STORE_FAST" in dis.opmap,
+                         "Python does not have STORE_FAST_STORE_FAST")
+    def test_fast_pair(self):
+        # Python 3.13+ compiles `a, b = x(), y()` to a single STORE_FAST_STORE_FAST. The value on
+        # top of the stack, which is the result of the last call, goes to the first-listed index.
+        s1, s2 = Signal(), Signal()
+        self.assertEqual(s2.name, "s2")
+        s3, s4 = 0, Signal()
+        self.assertEqual(s4.name, "s4")
 
     def test_call_variants(self):
         args = []

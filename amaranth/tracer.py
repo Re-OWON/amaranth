@@ -43,8 +43,12 @@ def get_var_name(depth=2, default=_raise_exception):
         elif opc in ("STORE_NAME", "STORE_ATTR"):
             imm |= int(code.co_code[index + 1])
             return code.co_names[imm]
-        elif opc == "STORE_FAST":
+        elif opc in ("STORE_FAST", "STORE_FAST_STORE_FAST"):
             imm |= int(code.co_code[index + 1])
+            if opc == "STORE_FAST_STORE_FAST":
+                # Two local indices packed into one argument. The value being stored is the one
+                # on top of the stack, which goes to the variable named by the high bits.
+                imm >>= 4
             if sys.version_info >= (3, 11) and platform.python_implementation() == 'CPython':
                 return code._varname_from_oparg(imm)
             else:

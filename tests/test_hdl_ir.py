@@ -624,6 +624,23 @@ class FragmentDomainsTestCase(FHDLTestCase):
         self.assertEqual(f1.domains["sync"], f2.domains["sync"])
         self.assertEqual(new_domains, [f1.domains["sync"]])
 
+    def test_propagate_create_missing_sorted(self):
+        # The order in which missing domains are created (and so the order of the clock and reset
+        # ports of a converted design) must not depend on the string hash seed.
+        names = [f"cd{n}" for n in (7, 3, 9, 1, 5, 0, 8, 2, 6, 4)]
+        f1 = Fragment()
+        for name in names:
+            f1.add_statements(name, Signal(name=f"s_{name}").eq(1))
+
+        requested = []
+        def missing_domain(name):
+            requested.append(name)
+            return ClockDomain(name)
+
+        new_domains = f1._propagate_domains(missing_domain=missing_domain)
+        self.assertEqual(requested, sorted(names))
+        self.assertEqual([cd.name for cd in new_domains], sorted(names))
+
     def test_propagate_create_missing_fragment(self):
         s1 = Signal()
         f1 = Fragment()
